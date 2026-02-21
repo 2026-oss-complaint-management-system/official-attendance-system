@@ -5,7 +5,7 @@ import connectDB from "./config/db.js";
 import { configureCloudinary } from "./config/cloudinary.js";
 
 // Load environment variables
-dotenv.config({ path: "./backend/.env" });
+dotenv.config();
 
 // Initialize Express app
 const app = express();
