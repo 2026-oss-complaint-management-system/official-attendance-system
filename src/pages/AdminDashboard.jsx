@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import AdminLayout from "../layouts/AdminLayout";
 import ComplaintTable from "../components/ComplaintTable";
 import StatCard from "../components/StatCard";
@@ -27,7 +28,8 @@ function AdminDashboard() {
       setStats(statsData);
 
       const complaintsData = await getAllComplaints();
-      setComplaints(complaintsData);
+      const forwardedData = complaintsData.filter((c)=> c.status !== "Pending");
+      setComplaints(forwardedData);
     } catch (error) {
       console.error("Error fetching data:", error);
     } finally {
@@ -51,14 +53,13 @@ function AdminDashboard() {
       const filters = {};
       if (statusFilter) filters.status = statusFilter;
       if (collegeFilter) filters.college = collegeFilter;
-
+      let data;
       if (statusFilter || collegeFilter) {
-        const filtered = await filterComplaints(filters);
-        setComplaints(filtered);
+        data = await filterComplaints(filters);
       } else {
-        const data = await getAllComplaints();
-        setComplaints(data);
+        data = await getAllComplaints();
       }
+      setComplaints(data.filter((c) => c.status !== "Pending"));
     } catch (error) {
       console.error("Error applying filters:", error);
     }
@@ -81,7 +82,18 @@ function AdminDashboard() {
   return (
     <AdminLayout>
       <div className="space-y-8">
-        <h1 className="section-title">Admin Dashboard</h1>
+        <h1 className="section-title">Course Professor Dashboard</h1>
+        <div className="flex gap-2">
+          <Link
+            to="/professor-dashboard"
+            className="px-4 py-2 rounded-lg bg-gray-200 text-gray-700 font-medium hover:bg-gray-300"
+          >
+            ← Team (Initial Approval)
+          </Link>
+          <span className="px-4 py-2 rounded-lg bg-blue-600 text-white font-medium">
+            Course (Final Approval)
+          </span>
+        </div>
 
         {/* Statistics Section */}
         {stats && (
