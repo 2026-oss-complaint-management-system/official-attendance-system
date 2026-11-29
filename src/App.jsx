@@ -3,6 +3,7 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import AdminLogin from "./pages/AdminLogin";
 import Dashboard from "./pages/Dashboard";
+import ProfessorDashboard from "./pages/ProfessorDashboard";
 import RaiseComplaint from "./pages/RaiseComplaint";
 import MyComplaints from "./pages/MyComplaints";
 import Profile from "./pages/Profile";
@@ -76,6 +77,15 @@ function App() {
             </ProtectedRoute>
           }
         />
+        {/*팀 교수님 대시보드 라우트 추가*/}
+        <Route
+          path="/professor-dashboard"
+          element={
+            <ProtectedRoute requiredRole="admin">
+              <ProfessorDashboard />
+            </ProtectedRoute>
+          }
+          />
 
         {/* Catch all - redirect to home */}
         <Route path="*" element={<Navigate to="/" replace />} />

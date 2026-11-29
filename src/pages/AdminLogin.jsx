@@ -18,7 +18,7 @@ function AdminLogin() {
     try {
       const user = await loginAdmin(email, password);
       localStorage.setItem("admin_user", JSON.stringify(user));
-      navigate("/admin-dashboard");
+      navigate("/professor-dashboard");
     } catch (err) {
       setError("Invalid email or password. Please try again.");
     } finally {
