@@ -1,289 +1,285 @@
 import { useState } from "react";
 
-// ComplaintForm component
+const rcList = ["로뎀", "예시 RC"];
+
+const teamProfessors = [
+  { id: "team-1", rc: "로뎀", name: "이예찬" },
+  { id: "team-2", rc: "예시 RC", name: "예시 팀 교수" },
+];
+
+const courses = [
+  { id: "oss", category: "전공", name: "Open Source Studio" },
+  { id: "architecture", category: "전공", name: "Computer Architecture" },
+  { id: "writing", category: "교양", name: "Great Writing" },
+];
+
+const sections = [
+  { id: "oss-01", courseId: "oss", number: "01", professor: "예시 교수 A" },
+  { id: "oss-02", courseId: "oss", number: "02", professor: "예시 교수 B" },
+  {
+    id: "architecture-01",
+    courseId: "architecture",
+    number: "01",
+    professor: "예시 교수 C",
+  },
+  {
+    id: "writing-01",
+    courseId: "writing",
+    number: "01",
+    professor: "예시 교수 D",
+  },
+];
+
+function emptyClass(id) {
+  return { id: id, category: "", courseId: "", sectionId: "" };
+}
+
 function ComplaintForm({ onSubmit, loading = false }) {
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    college: "Engineering",
-    department: "",
-    category: "Academic",
-    priority: "Medium",
-    images: [],
-  });
+  const [rc, setRc] = useState("");
+  const [teamProfessorId, setTeamProfessorId] = useState("");
+  const [absenceDate, setAbsenceDate] = useState("");
+  const [reason, setReason] = useState("");
+  const [classes, setClasses] = useState([emptyClass(1)]);
+  const [nextClassId, setNextClassId] = useState(2);
 
-  const [imagePreviews, setImagePreviews] = useState([]);
-  const [errors, setErrors] = useState({});
+  const availableTeamProfessors = teamProfessors.filter(
+    (professor) => professor.rc === rc,
+  );
 
-  const colleges = ["Engineering", "Arts", "Medical", "Polytechnic"];
-  const departments = [
-    "CSE",
-    "ECE",
-    "Mechanical",
-    "Hostel",
-    "Library",
-    "Academic",
-  ];
-  const categories = [
-    "Academic",
-    "Hostel",
-    "Lab",
-    "Infrastructure",
-    "Other",
-  ];
-  const priorities = ["Low", "Medium", "High"];
+  function changeRc(e) {
+    setRc(e.target.value);
+    setTeamProfessorId("");
+  }
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: "" }));
-    }
-  };
+  function changeClass(id, category, courseId, sectionId) {
+    const updatedClasses = classes.map((item) => {
+      if (item.id === id) {
+        return {
+          id: id,
+          category: category,
+          courseId: courseId,
+          sectionId: sectionId,
+        };
+      }
 
-  const handleImageChange = (e) => {
-    const files = Array.from(e.target.files);
-    if (files.length + formData.images.length > 5) {
-      setErrors((prev) => ({
-        ...prev,
-        images: "Maximum 5 images allowed",
-      }));
-      return;
-    }
+      return item;
+    });
 
-    // Create previews
-    const previews = files.map((file) => ({
-      file,
-      preview: URL.createObjectURL(file),
-    }));
+    setClasses(updatedClasses);
+  }
 
-    setImagePreviews((prev) => [...prev, ...previews]);
-    setFormData((prev) => ({
-      ...prev,
-      images: [...prev.images, ...files],
-    }));
+  function addClass() {
+    setClasses([...classes, emptyClass(nextClassId)]);
+    setNextClassId(nextClassId + 1);
+  }
 
-    if (errors.images) {
-      setErrors((prev) => ({ ...prev, images: "" }));
-    }
-  };
+  function removeClass(id) {
+    setClasses(classes.filter((item) => item.id !== id));
+  }
 
-  const removeImage = (index) => {
-    URL.revokeObjectURL(imagePreviews[index].preview);
-    setImagePreviews((prev) => prev.filter((_, i) => i !== index));
-    setFormData((prev) => ({
-      ...prev,
-      images: prev.images.filter((_, i) => i !== index),
-    }));
-  };
-
-  const validateForm = () => {
-    const newErrors = {};
-    if (!formData.title.trim()) newErrors.title = "Title is required";
-    if (!formData.description.trim())
-      newErrors.description = "Description is required";
-    if (!formData.department) newErrors.department = "Department is required";
-    return newErrors;
-  };
-
-  const handleSubmit = async (e) => {
+  async function handleSubmit(e) {
     e.preventDefault();
-    const newErrors = validateForm();
 
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
+    if (reason.trim() === "") {
+      alert("결석 사유를 입력해 주세요.");
       return;
     }
+
+    const selectedTeamProfessor = teamProfessors.filter(
+      (professor) => professor.id === teamProfessorId,
+    )[0];
+
+    const selectedClasses = classes.map((item) => {
+      const course = courses.filter((course) => course.id === item.courseId)[0];
+      const section = sections.filter(
+        (section) => section.id === item.sectionId,
+      )[0];
+
+      return {
+        category: item.category,
+        courseId: course.id,
+        courseName: course.name,
+        sectionId: section.id,
+        section: section.number,
+        professor: section.professor,
+      };
+    });
+
+    const form = e.currentTarget;
 
     await onSubmit({
-      ...formData,
-      images: imagePreviews.map((p) => p.preview),
+      title: selectedClasses.map((item) => item.courseName).join(", "),
+      description: reason.trim(),
+      rc: rc,
+      teamProfessorId: selectedTeamProfessor.id,
+      teamProfessor: selectedTeamProfessor.name,
+      absenceDate: absenceDate,
+      classes: selectedClasses,
+      attendanceDocument: form.elements.attendanceDocument.files[0],
+      evidenceDocument: form.elements.evidenceDocument.files[0],
     });
-
-    // Reset form
-    setFormData({
-      title: "",
-      description: "",
-      college: "Engineering",
-      department: "",
-      category: "Academic",
-      priority: "Medium",
-      images: [],
-    });
-    setImagePreviews([]);
-    setErrors({});
-  };
+  }
 
   return (
-    <form onSubmit={handleSubmit} className="card max-w-2xl mx-auto">
-      <h2 className="section-title">Create a New Complaint</h2>
+    <form onSubmit={handleSubmit} className="card max-w-2xl mx-auto space-y-5">
+      <h2 className="section-title">새 공인출석계 제출</h2>
 
-      {/* Title */}
-      <div className="mb-6">
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Title *
-        </label>
-        <input
-          type="text"
-          name="title"
-          value={formData.title}
-          onChange={handleInputChange}
-          placeholder="Brief title of your complaint"
-          className="w-full"
-        />
-        {errors.title && (
-          <p className="text-red-500 text-sm mt-1">{errors.title}</p>
-        )}
-      </div>
-
-      {/* Description */}
-      <div className="mb-6">
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Description *
-        </label>
-        <textarea
-          name="description"
-          value={formData.description}
-          onChange={handleInputChange}
-          placeholder="Detailed description of your complaint"
-          rows="5"
-          className="w-full"
-        />
-        {errors.description && (
-          <p className="text-red-500 text-sm mt-1">{errors.description}</p>
-        )}
-      </div>
-
-      {/* College */}
-      <div className="mb-6">
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          College *
-        </label>
-        <select
-          name="college"
-          value={formData.college}
-          onChange={handleInputChange}
-          className="w-full"
-        >
-          {colleges.map((college) => (
-            <option key={college} value={college}>
-              {college}
+      <label className="block">
+        RC
+        <select className="w-full" value={rc} onChange={changeRc} required>
+          <option value="">RC를 선택하세요</option>
+          {rcList.map((name) => (
+            <option key={name} value={name}>
+              {name}
             </option>
           ))}
         </select>
-      </div>
+      </label>
 
-      {/* Department and Category */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Department *
-          </label>
-          <select
-            name="department"
-            value={formData.department}
-            onChange={handleInputChange}
-            className="w-full"
-          >
-            <option value="">Select Department</option>
-            {departments.map((dept) => (
-              <option key={dept} value={dept}>
-                {dept}
-              </option>
-            ))}
-          </select>
-          {errors.department && (
-            <p className="text-red-500 text-sm mt-1">{errors.department}</p>
-          )}
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Category *
-          </label>
-          <select
-            name="category"
-            value={formData.category}
-            onChange={handleInputChange}
-            className="w-full"
-          >
-            {categories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* Priority */}
-      <div className="mb-6">
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Priority *
-        </label>
-        <div className="flex gap-4">
-          {priorities.map((p) => (
-            <label key={p} className="flex items-center">
-              <input
-                type="radio"
-                name="priority"
-                value={p}
-                checked={formData.priority === p}
-                onChange={handleInputChange}
-                className="w-4 h-4 cursor-pointer"
-              />
-              <span className="ml-2 text-gray-700">{p}</span>
-            </label>
+      <label className="block">
+        팀 교수
+        <select
+          className="w-full"
+          value={teamProfessorId}
+          onChange={(e) => setTeamProfessorId(e.target.value)}
+          required
+        >
+          <option value="">팀 교수를 선택하세요</option>
+          {availableTeamProfessors.map((professor) => (
+            <option key={professor.id} value={professor.id}>
+              {professor.name}
+            </option>
           ))}
-        </div>
-      </div>
+        </select>
+      </label>
 
-      {/* Image Upload */}
-      <div className="mb-6">
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Upload Images (Max 5)
-        </label>
+      {classes.map((item, index) => {
+        const availableCourses = courses.filter(
+          (course) => course.category === item.category,
+        );
+        const availableSections = sections.filter(
+          (section) => section.courseId === item.courseId,
+        );
+        const selectedSection = availableSections.filter(
+          (section) => section.id === item.sectionId,
+        )[0];
+
+        return (
+          <fieldset key={item.id} className="rounded border p-4 space-y-3">
+            <legend>수업 {index + 1}</legend>
+
+            <label className="block">
+              이수구분
+              <select
+                className="w-full"
+                value={item.category}
+                onChange={(e) => changeClass(item.id, e.target.value, "", "")}
+                required
+              >
+                <option value="">이수구분을 선택하세요</option>
+                <option value="전공">전공</option>
+                <option value="교양">교양</option>
+              </select>
+            </label>
+
+            <label className="block">
+              과목
+              <select
+                className="w-full"
+                value={item.courseId}
+                onChange={(e) =>
+                  changeClass(item.id, item.category, e.target.value, "")
+                }
+                required
+              >
+                <option value="">과목을 선택하세요</option>
+                {availableCourses.map((course) => (
+                  <option key={course.id} value={course.id}>
+                    {course.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="block">
+              분반
+              <select
+                className="w-full"
+                value={item.sectionId}
+                onChange={(e) =>
+                  changeClass(
+                    item.id,
+                    item.category,
+                    item.courseId,
+                    e.target.value,
+                  )
+                }
+                required
+              >
+                <option value="">분반을 선택하세요</option>
+                {availableSections.map((section) => (
+                  <option key={section.id} value={section.id}>
+                    {section.number}분반
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <p>
+              담당 수업 교수 · {selectedSection && selectedSection.professor}
+            </p>
+
+            {classes.length > 1 && (
+              <button type="button" onClick={() => removeClass(item.id)}>
+                이 수업 삭제
+              </button>
+            )}
+          </fieldset>
+        );
+      })}
+
+      <button type="button" onClick={addClass}>
+        + 수업 추가하기
+      </button>
+
+      <label className="block">
+        결석일
         <input
-          type="file"
-          multiple
-          accept="image/*"
-          onChange={handleImageChange}
-          className="w-full p-3 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-primary"
+          className="w-full"
+          type="date"
+          value={absenceDate}
+          onChange={(e) => setAbsenceDate(e.target.value)}
+          required
         />
-        {errors.images && (
-          <p className="text-red-500 text-sm mt-1">{errors.images}</p>
-        )}
+      </label>
 
-        {/* Image Previews */}
-        {imagePreviews.length > 0 && (
-          <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-            {imagePreviews.map((preview, index) => (
-              <div key={index} className="relative">
-                <img
-                  src={preview.preview}
-                  alt={`Preview ${index}`}
-                  className="w-full h-20 object-cover rounded-lg"
-                />
-                <button
-                  type="button"
-                  onClick={() => removeImage(index)}
-                  className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 w-6 h-6 flex items-center justify-center"
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      <label className="block">
+        결석 사유
+        <textarea
+          className="w-full"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          rows="4"
+          required
+        />
+      </label>
 
-      {/* Submit Button */}
+      <label className="block">
+        공인출석계 문서
+        <input type="file" name="attendanceDocument" accept=".pdf,image/*" />
+      </label>
+
+      <label className="block">
+        증빙자료
+        <input type="file" name="evidenceDocument" accept=".pdf,image/*" />
+      </label>
+
       <button
         type="submit"
         disabled={loading}
-        className="btn-primary w-full py-3 font-semibold disabled:opacity-50"
+        className="btn-primary w-full py-3"
       >
-        {loading ? "Submitting..." : "Submit Complaint"}
+        공인출석계 제출
       </button>
     </form>
   );
