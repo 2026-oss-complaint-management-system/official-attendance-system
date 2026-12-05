@@ -28,6 +28,12 @@ function Home() {
             >
               Admin Login
             </button>
+            <button
+              onClick={() => navigate("/signup")}
+              className="bg-white text-primary px-8 py-3 rounded-lg"
+            >
+              회원가입
+            </button>
           </div>
         </div>
       </div>
@@ -45,7 +51,8 @@ function Home() {
                 Easy Complaint Filing
               </h3>
               <p className="text-gray-600">
-                Simple and intuitive form to file complaints with image upload support.
+                Simple and intuitive form to file complaints with image upload
+                support.
               </p>
             </div>
 
@@ -55,7 +62,8 @@ function Home() {
                 Real-time Tracking
               </h3>
               <p className="text-gray-600">
-                Track the status of your complaints in real-time with detailed updates.
+                Track the status of your complaints in real-time with detailed
+                updates.
               </p>
             </div>
 
@@ -65,7 +73,8 @@ function Home() {
                 Fast Resolution
               </h3>
               <p className="text-gray-600">
-                Efficient complaint management system for faster resolution of issues.
+                Efficient complaint management system for faster resolution of
+                issues.
               </p>
             </div>
           </div>
@@ -79,7 +88,8 @@ function Home() {
             Ready to Get Started?
           </h2>
           <p className="text-gray-600 mb-8 text-lg">
-            Access the complaint management system using your student or admin credentials.
+            Access the complaint management system using your student or admin
+            credentials.
           </p>
           <div className="flex gap-4 justify-center flex-col sm:flex-row">
             <button
@@ -94,6 +104,7 @@ function Home() {
             >
               Login as Admin
             </button>
+            
           </div>
         </div>
       </div>

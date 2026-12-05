@@ -8,6 +8,7 @@ import RaiseComplaint from "./pages/RaiseComplaint";
 import MyComplaints from "./pages/MyComplaints";
 import Profile from "./pages/Profile";
 import AdminDashboard from "./pages/AdminDashboard";
+import Signup from "./pages/Signup";
 
 // Protected Route Component
 function ProtectedRoute({ children, requiredRole }) {
@@ -89,6 +90,7 @@ function App() {
 
         {/* Catch all - redirect to home */}
         <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="/signup" element={<Signup />} />
       </Routes>
     </Router>
   );
