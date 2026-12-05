@@ -1,4 +1,6 @@
 // Mock API service with CRUD operations
+const studentUrl = "https://6adea6fe4e88f1bba4a53bab.mockapi.io/student";
+const professorUrl = "https://6adea6fe4e88f1bba4a53bab.mockapi.io/professor";
 
 // Initial mock data
 let complaints = [
@@ -143,34 +145,70 @@ export const getStatistics = () => {
   return Promise.resolve(stats);
 };
 
-// Login (mock)
-export const loginStudent = (email, password) => {
-  // Mock validation
-  if (email && password) {
-    const studentData = {
-      id: 1,
-      name: email.split('@')[0],
-      email: email,
-      college: "Engineering",
-      department: "CSE",
-      role: "student",
-    };
-    return Promise.resolve(studentData);
-  }
-  return Promise.reject(new Error("Invalid credentials"));
-};
+async function loginUser(url, email, password, role) {
+  const res = await fetch(url);
 
-// Admin login (mock)
-export const loginAdmin = (email, password) => {
-  // Mock validation
-  if (email && password) {
-    const adminData = {
-      id: 1,
-      name: "Admin User",
-      email: email,
-      role: "admin",
-    };
-    return Promise.resolve(adminData);
+  if (res.ok === false) {
+    throw new Error("계정 목록을 불러오지 못했습니다.");
   }
-  return Promise.reject(new Error("Invalid credentials"));
-};
+
+  const users = await res.json();
+  const loginEmail = email.trim().toLowerCase();
+
+  for (let i = 0; i < users.length; i++) {
+    const user = users[i];
+
+    if (user.email === loginEmail && user.password === password) {
+      return {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: role
+      };
+    }
+  }
+
+  throw new Error("이메일 또는 비밀번호를 확인하세요.");
+}
+
+export async function loginStudent(email, password) {
+  return await loginUser(studentUrl, email, password, "student");
+}
+
+export async function loginAdmin(email, password) {
+  return await loginUser(professorUrl, email, password, "admin");
+}
+
+export async function registerUser(data, role) {
+  let url = studentUrl;
+
+  if (role === "admin") {
+    url = professorUrl;
+  }
+
+  const res = await fetch(url);
+
+  if (res.ok === false) {
+    throw new Error("계정 목록을 불러오지 못했습니다.");
+  }
+
+  const users = await res.json();
+
+  for (let i = 0; i < users.length; i++) {
+    if (users[i].email === data.email) {
+      throw new Error("이미 가입한 이메일입니다.");
+    }
+  }
+
+  const result = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(data)
+  });
+
+  if (result.ok === false) {
+    throw new Error("회원가입에 실패했습니다.");
+  }
+}
