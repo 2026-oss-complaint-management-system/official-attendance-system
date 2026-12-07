@@ -37,7 +37,7 @@ function MyComplaints() {
     return (
       <UserLayout>
         <div className="text-center py-12">
-          <p className="text-gray-600">Loading...</p>
+          <p className="text-gray-600">불러오는 중...</p>
         </div>
       </UserLayout>
     );
@@ -46,7 +46,7 @@ function MyComplaints() {
   return (
     <UserLayout>
       <div className="space-y-6">
-        <h1 className="section-title">My Complaints</h1>
+        <h1 className="section-title">신청 현황</h1>
 
         <ComplaintTable
           complaints={complaints}

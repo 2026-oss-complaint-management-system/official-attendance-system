@@ -3,93 +3,96 @@ import { Link } from "react-router-dom";
 import AdminLayout from "../layouts/AdminLayout";
 import StatCard from "../components/StatCard";
 import ComplaintTable from "../components/ComplaintTable";
-import { getAllComplaints, getStatistics, updateComplaintStatus } from "../services/mockApi";
-// Professor Dashboard page
+import {
+  getAllComplaints,
+  getStatistics,
+  updateComplaintStatus,
+} from "../services/mockApi";
+
+// Professor Dashboard page (팀 교수님 대시보드)
 function ProfessorDashboard() {
   const [stats, setStats] = useState(null);
-  const [requests, setRequests] = useState([]); // 교수님은 전체 요청을 확인
+  const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const statsData = await getStatistics();
+        setStats(statsData);
 
-    useEffect(() => {
-        const fetchData = async () => {
-            try {
-                const statsData = await getStatistics();
-                setStats(statsData);
+        const complaintsData = await getAllComplaints();
+        setRequests(complaintsData);
+      } catch (error) {
+        console.error("Error fetching data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-                const complaintsData = await getAllComplaints();
-                setRequests(complaintsData);
-            } catch (error){
-                console.error("Error fetching data:", error);
-            } finally {
-                setLoading(false);
-            }
-        };
+    fetchData();
+  }, []);
 
-        fetchData(); // 함수 실행
-    }, []); // 처음 한 번만 불러오도록 빈 배열 넣음
-
-    const handleStatusChange = async(id, newStatus) =>{
-        try{
-            await updateComplaintStatus(id, newStatus);
-            setRequests((prev) =>
-                prev.map((req)=>(req.id===id ? {...req, status: newStatus} : req))
-            );
-        } catch(error) {
-            console.error("Error fetching data:", error);
-        }
+  const handleStatusChange = async (id, newStatus) => {
+    try {
+      await updateComplaintStatus(id, newStatus);
+      setRequests((prev) =>
+        prev.map((req) => (req.id === id ? { ...req, status: newStatus } : req))
+      );
+    } catch (error) {
+      console.error("Error updating status:", error);
     }
+  };
 
-
-    if (loading) {
+  if (loading) {
     return (
       <AdminLayout>
         <div className="text-center py-12">
-          <p className="text-gray-600">Loading...</p>
+          <p className="text-gray-600">불러오는 중...</p>
         </div>
       </AdminLayout>
     );
   }
 
-  return(
+  return (
     <AdminLayout>
       <div className="space-y-8">
-        <h1 className="section-title">Team Professor Dashboard</h1>
+        <h1 className="section-title">공인출석계 현황 (팀)</h1>
         <div className="flex gap-2">
-            <span className="px-4 py-2 rounded-lg bg-blue-600 text-white font-medium">
-                Team (Initial Approval)
-            </span>
-            <Link
-                to="/admin-dashboard"
-                className="px-4 py-2 rounded-lg bg-gray-200 text-gray-700 font-medium hover:bg-gray-300"
-                >
-                ← Course (Final Approval)
-                </Link>
+          <span className="px-4 py-2 rounded-lg bg-blue-600 text-white font-medium">
+            팀 (1차 승인)
+          </span>
+          <Link
+            to="/admin-dashboard"
+            className="px-4 py-2 rounded-lg bg-gray-200 text-gray-700 font-medium hover:bg-gray-300"
+          >
+            강의 (최종 승인) →
+          </Link>
         </div>
 
         {/* Statistics Section */}
         {stats && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <StatCard
-              title="Total Requests"
+              title="전체 신청"
               value={stats.total}
               icon="📋"
               color="primary"
             />
             <StatCard
-              title="Pending"
+              title="승인 대기"
               value={stats.pending}
               icon="⏳"
               color="warning"
             />
             <StatCard
-              title="In Progress"
+              title="1차 승인 완료"
               value={stats.inProgress}
               icon="🔄"
               color="primary"
             />
             <StatCard
-              title="Resolved"
+              title="최종 승인 완료"
               value={stats.resolved}
               icon="✅"
               color="success"
@@ -100,16 +103,17 @@ function ProfessorDashboard() {
         {/* Requests */}
         <div>
           <h2 className="text-2xl font-bold text-gray-900 mb-6">
-            Requests
+            승인 요청 목록
           </h2>
-          {/*교수님은 처리 버튼을 넣어줌 */}
-          <ComplaintTable complaints={requests} showActions={true} onStatusChange={handleStatusChange}/>
+          <ComplaintTable
+            complaints={requests}
+            showActions={true}
+            onStatusChange={handleStatusChange}
+          />
         </div>
       </div>
     </AdminLayout>
   );
 }
-
-
 
 export default ProfessorDashboard;
