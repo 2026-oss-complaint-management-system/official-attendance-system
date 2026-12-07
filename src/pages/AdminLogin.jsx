@@ -20,7 +20,7 @@ function AdminLogin() {
       localStorage.setItem("admin_user", JSON.stringify(user));
       navigate("/professor-dashboard");
     } catch (err) {
-      setError("Invalid email or password. Please try again.");
+      setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -33,8 +33,8 @@ function AdminLogin() {
           <div className="w-16 h-16 rounded-full bg-primary flex items-center justify-center text-white font-bold text-3xl mx-auto mb-4">
             A
           </div>
-          <h1 className="text-3xl font-bold text-gray-900">Admin Login</h1>
-          <p className="text-gray-600 mt-2">Manage complaints and users</p>
+          <h1 className="text-3xl font-bold text-gray-900">교수 로그인</h1>
+          <p className="text-gray-600 mt-2">공인출석계 시스템</p>
         </div>
 
         {error && (
@@ -83,18 +83,24 @@ function AdminLogin() {
 
         <div className="mt-8 pt-6 border-t border-gray-200 text-center">
           <p className="text-gray-600 text-sm">
-            Student?{" "}
+            학생인가요?{" "}
             <Link to="/login" className="text-primary font-semibold hover:text-blue-900">
-              Login here
+              학생 로그인
+            </Link>
+          </p>
+          <p className="text-gray-600 text-sm">
+            아직 계정이 없으신가요?{" "}
+            <Link to="/signup" className="text-primary font-semibold hover:text-blue-900">
+              회원가입
             </Link>
           </p>
         </div>
 
-        <div className="mt-4 p-4 bg-blue-50 rounded-lg text-sm text-gray-700">
+        {/* <div className="mt-4 p-4 bg-blue-50 rounded-lg text-sm text-gray-700">
           <p className="font-semibold mb-2">Demo Credentials:</p>
           <p>Email: admin@example.com</p>
-          <p>Password: any password</p>
-        </div>
+          <p>Password</p>
+        </div> */}
       </div>
     </div>
   );
