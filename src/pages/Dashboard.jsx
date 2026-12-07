@@ -32,7 +32,7 @@ function Dashboard() {
     return (
       <UserLayout>
         <div className="text-center py-12">
-          <p className="text-gray-600">Loading...</p>
+          <p className="text-gray-600">불러오는 중...</p>
         </div>
       </UserLayout>
     );
@@ -41,31 +41,31 @@ function Dashboard() {
   return (
     <UserLayout>
       <div className="space-y-8">
-        <h1 className="section-title">Dashboard</h1>
+        <h1 className="section-title">나의 공인출석계 현황</h1>
 
         {/* Statistics Section */}
         {stats && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <StatCard
-              title="Total Complaints"
+              title="전체 신청"
               value={stats.total}
               icon="📋"
               color="primary"
             />
             <StatCard
-              title="Pending"
+              title="승인 대기"
               value={stats.pending}
               icon="⏳"
               color="warning"
             />
             <StatCard
-              title="In Progress"
+              title="1차 승인 완료"
               value={stats.inProgress}
               icon="🔄"
               color="primary"
             />
             <StatCard
-              title="Resolved"
+              title="최종 승인 완료"
               value={stats.resolved}
               icon="✅"
               color="success"
@@ -76,7 +76,7 @@ function Dashboard() {
         {/* Recent Complaints */}
         <div>
           <h2 className="text-2xl font-bold text-gray-900 mb-6">
-            Recent Complaints
+            최근 신청 내역
           </h2>
           <ComplaintTable complaints={recentComplaints} showActions={false} />
         </div>
