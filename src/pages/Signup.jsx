@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { registerUser } from "../services/mockApi";
 
 const semesters = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-const rcList = ["로뎀", "예시 RC"];
+const rcList = ["열송학사", "손양원", "카이퍼", "카마이클", "장기려", "토레이"];
 
 function Signup() {
   const [role, setRole] = useState("");

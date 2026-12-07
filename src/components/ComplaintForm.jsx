@@ -1,9 +1,9 @@
 import { useState } from "react";
 
-const rcList = ["로뎀", "예시 RC"];
+const rcList = ["열송학사", "손양원", "카이퍼", "카마이클", "장기려", "토레이"];
 
 const teamProfessors = [
-  { id: "team-1", rc: "로뎀", name: "이예찬" },
+  { id: "team-1", rc: "열송학사", name: "이예찬" },
   { id: "team-2", rc: "예시 RC", name: "예시 팀 교수" },
 ];
 
