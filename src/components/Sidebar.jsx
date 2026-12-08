@@ -6,14 +6,14 @@ function Sidebar({ userRole }) {
   const [isOpen, setIsOpen] = useState(true);
 
   const studentMenuItems = [
-    { title: "Dashboard", path: "/dashboard", icon: "📊" },
-    { title: "Raise Complaint", path: "/raise-complaint", icon: "📝" },
-    { title: "My Complaints", path: "/my-complaints", icon: "📋" },
-    { title: "Profile", path: "/profile", icon: "👤" },
+    { title: "대시보드", path: "/dashboard", icon: "📊" },
+    { title: "공인출석계 작성", path: "/raise-complaint", icon: "📝" },
+    { title: "신청 현황", path: "/my-complaints", icon: "📋" },
+    { title: "프로필", path: "/profile", icon: "👤" },
   ];
 
   const adminMenuItems = [
-    { title: "Dashboard", path: "/admin-dashboard", icon: "📊" },
+    { title: "대시보드", path: "/admin-dashboard", icon: "📊" },
   ];
 
   const menuItems = userRole === "admin" ? adminMenuItems : studentMenuItems;

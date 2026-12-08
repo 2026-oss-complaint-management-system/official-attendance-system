@@ -264,10 +264,6 @@ function ComplaintForm({ onSubmit, loading = false }) {
         />
       </label>
 
-      <label className="block">
-        공인출석계 문서
-        <input type="file" name="attendanceDocument" accept=".pdf,image/*" />
-      </label>
 
       <label className="block">
         증빙자료
