@@ -14,7 +14,7 @@ function Navbar({ userRole, userName, onLogout }) {
               C
             </div>
             <span className="font-bold text-lg text-primary hidden sm:inline">
-              Complaint System
+              공인출석계 시스템
             </span>
           </Link>
 
@@ -23,16 +23,16 @@ function Navbar({ userRole, userName, onLogout }) {
             {userRole === "student" && (
               <>
                 <Link to="/dashboard" className="text-gray-700 hover:text-primary">
-                  Dashboard
+                  대시보드
                 </Link>
                 <Link to="/raise-complaint" className="text-gray-700 hover:text-primary">
-                  Raise Complaint
+                  공인출석계 작성
                 </Link>
                 <Link to="/my-complaints" className="text-gray-700 hover:text-primary">
-                  My Complaints
+                  신청 현황
                 </Link>
                 <Link to="/profile" className="text-gray-700 hover:text-primary">
-                  Profile
+                  프로필
                 </Link>
               </>
             )}
@@ -40,7 +40,7 @@ function Navbar({ userRole, userName, onLogout }) {
             {userRole === "admin" && (
               <>
                 <Link to="/admin-dashboard" className="text-gray-700 hover:text-primary">
-                  Dashboard
+                  대시보드
                 </Link>
               </>
             )}
@@ -51,7 +51,7 @@ function Navbar({ userRole, userName, onLogout }) {
                 onClick={onLogout}
                 className="btn-primary text-sm px-3 py-1"
               >
-                Logout
+                로그아웃
               </button>
             </div>
           </div>
@@ -78,23 +78,23 @@ function Navbar({ userRole, userName, onLogout }) {
             {userRole === "student" && (
               <>
                 <Link to="/dashboard" className="block py-2 text-gray-700 hover:text-primary">
-                  Dashboard
+                  대시보드
                 </Link>
                 <Link to="/raise-complaint" className="block py-2 text-gray-700 hover:text-primary">
-                  Raise Complaint
+                  공인출석계 작성
                 </Link>
                 <Link to="/my-complaints" className="block py-2 text-gray-700 hover:text-primary">
-                  My Complaints
+                  신청 현황
                 </Link>
                 <Link to="/profile" className="block py-2 text-gray-700 hover:text-primary">
-                  Profile
+                  프로필
                 </Link>
               </>
             )}
 
             {userRole === "admin" && (
               <Link to="/admin-dashboard" className="block py-2 text-gray-700 hover:text-primary">
-                Dashboard
+                대시보드
               </Link>
             )}
 
@@ -102,7 +102,7 @@ function Navbar({ userRole, userName, onLogout }) {
               onClick={onLogout}
               className="btn-primary w-full mt-4 text-sm"
             >
-              Logout
+              로그아웃
             </button>
           </div>
         )}

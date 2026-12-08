@@ -15,8 +15,9 @@ function Profile() {
             <ProfileCard
               name={user.name || "학생"}
               email={user.email || "-"}
-              college={user.RC || "-"}
-              department={user.major1 || "-"}
+              studentId={user.studentId}
+              rc={user.RC}
+              major1={user.major1}
               role="학생"
             />
           </div>
