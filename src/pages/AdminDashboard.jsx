@@ -5,30 +5,42 @@ import ComplaintTable from "../components/ComplaintTable";
 import StatCard from "../components/StatCard";
 import {
   getAllComplaints,
-  getStatistics,
   updateComplaintStatus,
-  filterComplaints,
+  addProfessorCourse,
 } from "../services/mockApi";
 
 // Admin Dashboard page (강의 교수님 대시보드)
 function AdminDashboard() {
+  const [allMyCourseComplaints, setAllMyCourseComplaints] = useState([]);
   const [complaints, setComplaints] = useState([]);
-  const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("");
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  // 새 수업 추가 입력 state
+  const [newCategory, setNewCategory] = useState("전공");
+  const [newCourseName, setNewCourseName] = useState("");
+  const [newSection, setNewSection] = useState("01");
+  const [courseMsg, setCourseMsg] = useState("");
+
+  const currentProfessor = JSON.parse(
+    localStorage.getItem("admin_user") || "{}"
+  );
 
   const fetchData = async () => {
     try {
-      const statsData = await getStatistics();
-      setStats(statsData);
-
       const complaintsData = await getAllComplaints();
-      const forwardedData = complaintsData.filter((c) => c.status !== "Pending");
-      setComplaints(forwardedData);
+      // 1차 승인(Pending 아님) 완료 건 중, 신청 수업(classes)에 내 이름이 포함된 건만 필터링
+      const forwardedMyCourses = complaintsData.filter((c) => {
+        if (c.status === "Pending") return false;
+        if (!currentProfessor.name) return true;
+        return (
+          Array.isArray(c.classes) &&
+          c.classes.some((cls) => cls.professor === currentProfessor.name)
+        );
+      });
+
+      setAllMyCourseComplaints(forwardedMyCourses);
+      setComplaints(forwardedMyCourses);
     } catch (error) {
       console.error("Error fetching data:", error);
     } finally {
@@ -36,10 +48,24 @@ function AdminDashboard() {
     }
   };
 
+  useEffect(() => {
+    fetchData();
+  }, [currentProfessor.name]);
+
+  useEffect(() => {
+    if (statusFilter) {
+      setComplaints(
+        allMyCourseComplaints.filter((c) => c.status === statusFilter)
+      );
+    } else {
+      setComplaints(allMyCourseComplaints);
+    }
+  }, [statusFilter, allMyCourseComplaints]);
+
   const handleStatusChange = async (id, newStatus) => {
     try {
       await updateComplaintStatus(id, newStatus);
-      setComplaints((prev) =>
+      setAllMyCourseComplaints((prev) =>
         prev.map((c) => (c.id === id ? { ...c, status: newStatus } : c))
       );
     } catch (error) {
@@ -47,26 +73,31 @@ function AdminDashboard() {
     }
   };
 
-  const applyFilters = async () => {
-    try {
-      const filters = {};
-      if (statusFilter) filters.status = statusFilter;
+  const handleAddCourse = async (e) => {
+    e.preventDefault();
+    if (!newCourseName.trim()) return;
 
-      let data;
-      if (statusFilter) {
-        data = await filterComplaints(filters);
-      } else {
-        data = await getAllComplaints();
-      }
-      setComplaints(data.filter((c) => c.status !== "Pending"));
-    } catch (error) {
-      console.error("Error applying filters:", error);
-    }
+    await addProfessorCourse({
+      category: newCategory,
+      courseName: newCourseName,
+      section: newSection,
+      professor: currentProfessor.name || "담당 교수",
+    });
+
+    setCourseMsg(
+      `"${newCourseName} (${newSection}분반)" 수업이 추가되어 학생 신청 폼에 반영되었습니다.`
+    );
+    setNewCourseName("");
+    setNewSection("01");
+    setTimeout(() => setCourseMsg(""), 4000);
   };
 
-  useEffect(() => {
-    applyFilters();
-  }, [statusFilter]);
+  const stats = {
+    total: allMyCourseComplaints.length,
+    pending: allMyCourseComplaints.filter((c) => c.status === "In Progress").length,
+    resolved: allMyCourseComplaints.filter((c) => c.status === "Resolved").length,
+    rejected: allMyCourseComplaints.filter((c) => c.status === "Rejected").length,
+  };
 
   if (loading) {
     return (
@@ -81,7 +112,15 @@ function AdminDashboard() {
   return (
     <AdminLayout>
       <div className="space-y-8">
-        <h1 className="section-title">공인출석계 현황 (강의)</h1>
+        <div>
+          <h1 className="section-title">
+            공인출석계 현황 (강의) — {currentProfessor.name || "교수"} 교수님
+          </h1>
+          <p className="text-sm text-gray-600 mt-1">
+            팀 교수의 1차 승인을 거친 본인 담당 강의의 최종 승인 대상 내역만 표시됩니다.
+          </p>
+        </div>
+
         <div className="flex gap-2">
           <Link
             to="/professor-dashboard"
@@ -94,43 +133,75 @@ function AdminDashboard() {
           </span>
         </div>
 
+        {/* 담당 수업 추가 섹션 */}
+        <div className="card">
+          <h2 className="text-lg font-bold text-gray-900 mb-3">
+            담당 강의 추가 (학생 신청 폼 자동 반영)
+          </h2>
+          <form
+            onSubmit={handleAddCourse}
+            className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end"
+          >
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                이수구분
+              </label>
+              <select
+                value={newCategory}
+                onChange={(e) => setNewCategory(e.target.value)}
+                className="w-full"
+              >
+                <option value="전공">전공</option>
+                <option value="교양">교양</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                과목명
+              </label>
+              <input
+                type="text"
+                value={newCourseName}
+                onChange={(e) => setNewCourseName(e.target.value)}
+                placeholder="예: 소프트웨어공학"
+                required
+                className="w-full"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                분반
+              </label>
+              <input
+                type="text"
+                value={newSection}
+                onChange={(e) => setNewSection(e.target.value)}
+                placeholder="예: 01"
+                required
+                className="w-full"
+              />
+            </div>
+            <button type="submit" className="btn-primary py-2.5">
+              + 수업 등록
+            </button>
+          </form>
+          {courseMsg && (
+            <p className="mt-3 text-sm text-green-700 font-medium">{courseMsg}</p>
+          )}
+        </div>
+
         {/* Statistics Section */}
-        {stats && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <StatCard
-              title="전체 신청"
-              value={stats.total}
-              icon="📋"
-              color="primary"
-            />
-            <StatCard
-              title="승인 대기"
-              value={stats.pending}
-              icon="⏳"
-              color="warning"
-            />
-            <StatCard
-              title="1차 승인 완료"
-              value={stats.inProgress}
-              icon="🔄"
-              color="primary"
-            />
-            <StatCard
-              title="최종 승인 완료"
-              value={stats.resolved}
-              icon="✅"
-              color="success"
-            />
-          </div>
-        )}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <StatCard title="내 강의 전체" value={stats.total} icon="📋" color="primary" />
+          <StatCard title="최종 승인 대기" value={stats.pending} icon="⏳" color="warning" />
+          <StatCard title="최종 승인 완료" value={stats.resolved} icon="✅" color="success" />
+          <StatCard title="반려" value={stats.rejected} icon="❌" color="danger" />
+        </div>
 
         {/* Filters Section */}
         <div className="card">
           <h2 className="text-lg font-bold text-gray-900 mb-4">신청 상태 필터</h2>
           <div className="max-w-md">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              처리 상태별 조회
-            </label>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
@@ -147,7 +218,7 @@ function AdminDashboard() {
         {/* Complaints Table */}
         <div>
           <h2 className="text-2xl font-bold text-gray-900 mb-6">
-            승인 요청 목록
+            내 강의 승인 요청 목록
           </h2>
           <ComplaintTable
             complaints={complaints}

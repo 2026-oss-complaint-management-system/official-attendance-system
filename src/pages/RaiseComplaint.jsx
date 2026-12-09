@@ -1,30 +1,31 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import UserLayout from "../layouts/UserLayout";
 import ComplaintForm from "../components/ComplaintForm";
 import { createComplaint } from "../services/mockApi";
 
 // RaiseComplaint page
 function RaiseComplaint() {
-  const [successMessage, setSuccessMessage] = useState("");
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+
+  const user = JSON.parse(localStorage.getItem("student_user") || "{}");
 
   const handleSubmitComplaint = async (formData) => {
     setLoading(true);
     try {
-      const user = JSON.parse(localStorage.getItem("student_user") || "{}");
       const complaintData = {
         ...formData,
-        studentName: user.name || "Student",
-        studentEmail: user.email || "student@example.com",
+        studentName: user.name || "학생",
+        studentEmail: user.email || "student@handong.ac.kr",
       };
 
       await createComplaint(complaintData);
-      setSuccessMessage("Complaint submitted successfully!");
-
-      // Clear message after 3 seconds
-      setTimeout(() => setSuccessMessage(""), 3000);
+      alert("공인출석계가 성공적으로 제출되었습니다!");
+      navigate("/dashboard");
     } catch (error) {
       console.error("Error submitting complaint:", error);
+      alert("제출 중 오류가 발생했습니다. 다시 시도해 주세요.");
     } finally {
       setLoading(false);
     }
@@ -33,13 +34,11 @@ function RaiseComplaint() {
   return (
     <UserLayout>
       <div className="space-y-6">
-        {successMessage && (
-          <div className="bg-green-100 text-green-800 px-6 py-4 rounded-lg">
-            {successMessage}
-          </div>
-        )}
-
-        <ComplaintForm onSubmit={handleSubmitComplaint} loading={loading} />
+        <ComplaintForm
+          onSubmit={handleSubmitComplaint}
+          loading={loading}
+          defaultRc={user.RC || ""}
+        />
       </div>
     </UserLayout>
   );

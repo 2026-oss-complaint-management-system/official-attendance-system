@@ -1,49 +1,36 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { getAcademicOptions } from "../services/mockApi";
 
 const rcList = ["열송학사", "손양원", "카이퍼", "카마이클", "장기려", "토레이"];
 
-const teamProfessors = [
-  { id: "team-1", rc: "열송학사", name: "이예찬" },
-  { id: "team-2", rc: "예시 RC", name: "예시 팀 교수" },
-];
-
-const courses = [
-  { id: "oss", category: "전공", name: "Open Source Studio" },
-  { id: "architecture", category: "전공", name: "Computer Architecture" },
-  { id: "writing", category: "교양", name: "Great Writing" },
-];
-
-const sections = [
-  { id: "oss-01", courseId: "oss", number: "01", professor: "예시 교수 A" },
-  { id: "oss-02", courseId: "oss", number: "02", professor: "예시 교수 B" },
-  {
-    id: "architecture-01",
-    courseId: "architecture",
-    number: "01",
-    professor: "예시 교수 C",
-  },
-  {
-    id: "writing-01",
-    courseId: "writing",
-    number: "01",
-    professor: "예시 교수 D",
-  },
-];
-
 function emptyClass(id) {
-  return { id: id, category: "", courseId: "", sectionId: "" };
+  return { id, category: "", courseId: "", sectionId: "" };
 }
 
-function ComplaintForm({ onSubmit, loading = false }) {
-  const [rc, setRc] = useState("");
+function ComplaintForm({ onSubmit, loading = false, defaultRc = "" }) {
+  const [rc, setRc] = useState(defaultRc);
   const [teamProfessorId, setTeamProfessorId] = useState("");
   const [absenceDate, setAbsenceDate] = useState("");
   const [reason, setReason] = useState("");
   const [classes, setClasses] = useState([emptyClass(1)]);
   const [nextClassId, setNextClassId] = useState(2);
 
+  const [teamProfessors, setTeamProfessors] = useState([]);
+  const [courses, setCourses] = useState([]);
+  const [sections, setSections] = useState([]);
+
+  useEffect(() => {
+    async function loadOptions() {
+      const options = await getAcademicOptions();
+      setTeamProfessors(options.teamProfessors);
+      setCourses(options.courses);
+      setSections(options.sections);
+    }
+    loadOptions();
+  }, []);
+
   const availableTeamProfessors = teamProfessors.filter(
-    (professor) => professor.rc === rc,
+    (professor) => professor.rc === rc
   );
 
   function changeRc(e) {
@@ -52,20 +39,11 @@ function ComplaintForm({ onSubmit, loading = false }) {
   }
 
   function changeClass(id, category, courseId, sectionId) {
-    const updatedClasses = classes.map((item) => {
-      if (item.id === id) {
-        return {
-          id: id,
-          category: category,
-          courseId: courseId,
-          sectionId: sectionId,
-        };
-      }
-
-      return item;
-    });
-
-    setClasses(updatedClasses);
+    setClasses(
+      classes.map((item) =>
+        item.id === id ? { id, category, courseId, sectionId } : item
+      )
+    );
   }
 
   function addClass() {
@@ -85,15 +63,13 @@ function ComplaintForm({ onSubmit, loading = false }) {
       return;
     }
 
-    const selectedTeamProfessor = teamProfessors.filter(
-      (professor) => professor.id === teamProfessorId,
-    )[0];
+    const selectedTeamProfessor = teamProfessors.find(
+      (professor) => professor.id === teamProfessorId
+    );
 
     const selectedClasses = classes.map((item) => {
-      const course = courses.filter((course) => course.id === item.courseId)[0];
-      const section = sections.filter(
-        (section) => section.id === item.sectionId,
-      )[0];
+      const course = courses.find((c) => c.id === item.courseId);
+      const section = sections.find((s) => s.id === item.sectionId);
 
       return {
         category: item.category,
@@ -106,17 +82,17 @@ function ComplaintForm({ onSubmit, loading = false }) {
     });
 
     const form = e.currentTarget;
+    const evidenceFile = form.elements.evidenceDocument?.files?.[0];
 
     await onSubmit({
       title: selectedClasses.map((item) => item.courseName).join(", "),
       description: reason.trim(),
-      rc: rc,
+      rc,
       teamProfessorId: selectedTeamProfessor.id,
       teamProfessor: selectedTeamProfessor.name,
-      absenceDate: absenceDate,
+      absenceDate,
       classes: selectedClasses,
-      attendanceDocument: form.elements.attendanceDocument.files[0],
-      evidenceDocument: form.elements.evidenceDocument.files[0],
+      evidenceFileName: evidenceFile ? evidenceFile.name : "",
     });
   }
 
@@ -144,7 +120,13 @@ function ComplaintForm({ onSubmit, loading = false }) {
           onChange={(e) => setTeamProfessorId(e.target.value)}
           required
         >
-          <option value="">팀 교수를 선택하세요</option>
+          <option value="">
+            {rc
+              ? availableTeamProfessors.length > 0
+                ? "팀 교수를 선택하세요"
+                : "해당 RC에 등록된 팀 교수가 없습니다"
+              : "먼저 RC를 선택하세요"}
+          </option>
           {availableTeamProfessors.map((professor) => (
             <option key={professor.id} value={professor.id}>
               {professor.name}
@@ -155,18 +137,18 @@ function ComplaintForm({ onSubmit, loading = false }) {
 
       {classes.map((item, index) => {
         const availableCourses = courses.filter(
-          (course) => course.category === item.category,
+          (course) => course.category === item.category
         );
         const availableSections = sections.filter(
-          (section) => section.courseId === item.courseId,
+          (section) => section.courseId === item.courseId
         );
-        const selectedSection = availableSections.filter(
-          (section) => section.id === item.sectionId,
-        )[0];
+        const selectedSection = availableSections.find(
+          (section) => section.id === item.sectionId
+        );
 
         return (
           <fieldset key={item.id} className="rounded border p-4 space-y-3">
-            <legend>수업 {index + 1}</legend>
+            <legend className="font-semibold px-1">수업 {index + 1}</legend>
 
             <label className="block">
               이수구분
@@ -211,7 +193,7 @@ function ComplaintForm({ onSubmit, loading = false }) {
                     item.id,
                     item.category,
                     item.courseId,
-                    e.target.value,
+                    e.target.value
                   )
                 }
                 required
@@ -219,18 +201,25 @@ function ComplaintForm({ onSubmit, loading = false }) {
                 <option value="">분반을 선택하세요</option>
                 {availableSections.map((section) => (
                   <option key={section.id} value={section.id}>
-                    {section.number}분반
+                    {section.number}분반 ({section.professor} 교수님)
                   </option>
                 ))}
               </select>
             </label>
 
-            <p>
-              담당 수업 교수 · {selectedSection && selectedSection.professor}
+            <p className="text-sm text-gray-600">
+              담당 수업 교수 ·{" "}
+              <span className="font-semibold text-gray-900">
+                {selectedSection ? `${selectedSection.professor} 교수님` : "-"}
+              </span>
             </p>
 
             {classes.length > 1 && (
-              <button type="button" onClick={() => removeClass(item.id)}>
+              <button
+                type="button"
+                onClick={() => removeClass(item.id)}
+                className="text-sm text-red-600 hover:underline"
+              >
                 이 수업 삭제
               </button>
             )}
@@ -238,7 +227,11 @@ function ComplaintForm({ onSubmit, loading = false }) {
         );
       })}
 
-      <button type="button" onClick={addClass}>
+      <button
+        type="button"
+        onClick={addClass}
+        className="text-sm font-semibold text-primary hover:underline"
+      >
         + 수업 추가하기
       </button>
 
@@ -264,7 +257,6 @@ function ComplaintForm({ onSubmit, loading = false }) {
         />
       </label>
 
-
       <label className="block">
         증빙자료
         <input type="file" name="evidenceDocument" accept=".pdf,image/*" />
@@ -275,7 +267,7 @@ function ComplaintForm({ onSubmit, loading = false }) {
         disabled={loading}
         className="btn-primary w-full py-3"
       >
-        공인출석계 제출
+        {loading ? "제출 중..." : "공인출석계 제출"}
       </button>
     </form>
   );
