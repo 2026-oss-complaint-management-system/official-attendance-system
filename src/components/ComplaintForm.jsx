@@ -11,6 +11,8 @@ function ComplaintForm({ onSubmit, loading = false, defaultRc = "" }) {
   const [rc, setRc] = useState(defaultRc);
   const [teamProfessorId, setTeamProfessorId] = useState("");
   const [absenceDate, setAbsenceDate] = useState("");
+  const [holidayName, setHolidayName] = useState("");
+  const [holidayError, setHolidayError] = useState("");
   const [reason, setReason] = useState("");
   const [classes, setClasses] = useState([emptyClass(1)]);
   const [nextClassId, setNextClassId] = useState(2);
@@ -29,8 +31,49 @@ function ComplaintForm({ onSubmit, loading = false, defaultRc = "" }) {
     loadOptions();
   }, []);
 
+  useEffect(() => {
+    setHolidayName("");
+    setHolidayError("");
+
+    if (absenceDate === "") {
+      return;
+    }
+
+    let active = true;
+
+   async function loadHoliday() {
+  try {
+    const year = absenceDate.slice(0, 4);
+    const response = await fetch(
+      `https://date.nager.at/api/v3/PublicHolidays/${year}/KR`
+    );
+
+    if (!response.ok) {
+      throw new Error("공휴일 조회 실패");
+    }
+
+    const holidays = await response.json();
+    const holiday = holidays.find((item) => item.date === absenceDate);
+
+    if (active && holiday) {
+      setHolidayName(holiday.localName);
+    }
+  } catch {
+    if (active) {
+      setHolidayError("공휴일 정보를 불러오지 못했어요.");
+    }
+  }
+}
+
+    loadHoliday();
+
+    return () => {
+      active = false;
+    };
+  }, [absenceDate]);
+
   const availableTeamProfessors = teamProfessors.filter(
-    (professor) => professor.rc === rc
+    (professor) => professor.rc === rc,
   );
 
   function changeRc(e) {
@@ -41,8 +84,8 @@ function ComplaintForm({ onSubmit, loading = false, defaultRc = "" }) {
   function changeClass(id, category, courseId, sectionId) {
     setClasses(
       classes.map((item) =>
-        item.id === id ? { id, category, courseId, sectionId } : item
-      )
+        item.id === id ? { id, category, courseId, sectionId } : item,
+      ),
     );
   }
 
@@ -64,7 +107,7 @@ function ComplaintForm({ onSubmit, loading = false, defaultRc = "" }) {
     }
 
     const selectedTeamProfessor = teamProfessors.find(
-      (professor) => professor.id === teamProfessorId
+      (professor) => professor.id === teamProfessorId,
     );
 
     const selectedClasses = classes.map((item) => {
@@ -137,13 +180,13 @@ function ComplaintForm({ onSubmit, loading = false, defaultRc = "" }) {
 
       {classes.map((item, index) => {
         const availableCourses = courses.filter(
-          (course) => course.category === item.category
+          (course) => course.category === item.category,
         );
         const availableSections = sections.filter(
-          (section) => section.courseId === item.courseId
+          (section) => section.courseId === item.courseId,
         );
         const selectedSection = availableSections.find(
-          (section) => section.id === item.sectionId
+          (section) => section.id === item.sectionId,
         );
 
         return (
@@ -193,7 +236,7 @@ function ComplaintForm({ onSubmit, loading = false, defaultRc = "" }) {
                     item.id,
                     item.category,
                     item.courseId,
-                    e.target.value
+                    e.target.value,
                   )
                 }
                 required
@@ -244,6 +287,8 @@ function ComplaintForm({ onSubmit, loading = false, defaultRc = "" }) {
           onChange={(e) => setAbsenceDate(e.target.value)}
           required
         />
+        {holidayName && <small role="status">공휴일 · {holidayName}</small>}
+        {holidayError && <small role="status">{holidayError}</small>}
       </label>
 
       <label className="block">
