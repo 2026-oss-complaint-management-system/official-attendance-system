@@ -3,93 +3,49 @@ const studentUrl = "https://6adea6fe4e88f1bba4a53bab.mockapi.io/student";
 const professorUrl = "https://6adea6fe4e88f1bba4a53bab.mockapi.io/professor";
 
 const STORAGE_KEY = "attendance_complaints";
+const EXTRA_COURSES_KEY = "attendance_extra_courses";
 
 // Initial mock data (공인출석계 예시 데이터)
 const initialComplaints = [
   {
     id: 1,
-    title: "질병(급성 장염)으로 인한 공인출석 인정 신청",
+    title: "Open Source Studio, 컴퓨터 네트워크",
     description: "병원 진료 및 의사 소견서에 따른 당일 수업 결석 사유서 제출합니다.",
-    category: "질병/입원",
-    priority: "High",
     status: "Pending",
-    rc: "토레이",
+    rc: "열송학사",
     teamProfessor: "이예찬",
     absenceDate: "2026-12-03",
     classes: [
-      { courseName: "Open Source Studio", section: "01분반", professor: "예시 교수 A" },
-      { courseName: "컴퓨터 네트워크", section: "02분반", professor: "예시 교수 B" },
+      { category: "전공", courseName: "Open Source Studio", section: "01", professor: "예시 교수 A" },
+      { category: "전공", courseName: "컴퓨터 네트워크", section: "02", professor: "예시 교수 B" },
     ],
-    images: [],
     studentName: "김한동",
     studentEmail: "student1@handong.ac.kr",
     createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
   },
   {
     id: 2,
-    title: "SW중심대학 해커톤 본선 참가 공인출석 신청",
+    title: "Open Source Studio",
     description: "학부 추천 교외 공식 대회 본선 진출로 인한 결석 공문 첨부합니다.",
-    category: "공식행사/대회",
-    priority: "Medium",
     status: "In Progress",
     rc: "손양원",
     teamProfessor: "이예찬",
     absenceDate: "2026-12-01",
     classes: [
-      { courseName: "Open Source Studio", section: "01분반", professor: "예시 교수 A" },
+      { category: "전공", courseName: "Open Source Studio", section: "01", professor: "예시 교수 A" },
     ],
-    images: [],
     studentName: "이새섬",
     studentEmail: "student2@handong.ac.kr",
     createdAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString(),
   },
-  {
-    id: 3,
-    title: "예비군 훈련 참석 공인출석 신청",
-    description: "학생 예비군 기본훈련 참석 필증 첨부합니다.",
-    category: "병역/예비군",
-    priority: "Low",
-    status: "Resolved",
-    rc: "카이퍼",
-    teamProfessor: "박교수",
-    absenceDate: "2026-11-26",
-    classes: [
-      { courseName: "웹서비스개발", section: "01분반", professor: "예시 교수 B" },
-    ],
-    images: [],
-    studentName: "박갈렙",
-    studentEmail: "student3@handong.ac.kr",
-    createdAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 4,
-    title: "개인 사유 결석 공인출석 신청",
-    description: "증빙 서류 미첨부로 인한 반려 건입니다.",
-    category: "기타",
-    priority: "Low",
-    status: "Rejected",
-    rc: "열송학사",
-    teamProfessor: "이예찬",
-    absenceDate: "2026-11-29",
-    classes: [
-      { courseName: "공학설계입문", section: "03분반", professor: "예시 교수 A" },
-    ],
-    images: [],
-    studentName: "최바울",
-    studentEmail: "student4@handong.ac.kr",
-    createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-  },
 ];
 
-// localStorage에서 신청서 목록 불러오기 (없으면 초기 예시 데이터 세팅)
 const loadComplaints = () => {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      return JSON.parse(saved);
-    }
+    if (saved) return JSON.parse(saved);
   } catch (e) {
-    console.error("Failed to load complaints from localStorage:", e);
+    console.error("Failed to load complaints:", e);
   }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(initialComplaints));
   return [...initialComplaints];
@@ -101,28 +57,21 @@ const saveComplaints = (list) => {
 
 let complaints = loadComplaints();
 
-// Get all complaints
 export const getAllComplaints = () => {
   complaints = loadComplaints();
   return Promise.resolve([...complaints]);
 };
 
-// Get complaint by ID
 export const getComplaintById = (id) => {
   complaints = loadComplaints();
-  const complaint = complaints.find((c) => String(c.id) === String(id));
-  return Promise.resolve(complaint || null);
+  return Promise.resolve(complaints.find((c) => String(c.id) === String(id)) || null);
 };
 
-// Get complaints for a specific student
 export const getStudentComplaints = (studentEmail) => {
   complaints = loadComplaints();
-  return Promise.resolve(
-    complaints.filter((c) => c.studentEmail === studentEmail)
-  );
+  return Promise.resolve(complaints.filter((c) => c.studentEmail === studentEmail));
 };
 
-// Create new complaint
 export const createComplaint = (complaintData) => {
   complaints = loadComplaints();
   const nextId =
@@ -141,7 +90,6 @@ export const createComplaint = (complaintData) => {
   return Promise.resolve(newComplaint);
 };
 
-// Update complaint status
 export const updateComplaintStatus = (id, status) => {
   complaints = loadComplaints();
   const complaint = complaints.find((c) => String(c.id) === String(id));
@@ -153,7 +101,6 @@ export const updateComplaintStatus = (id, status) => {
   return Promise.reject(new Error("Complaint not found"));
 };
 
-// Delete complaint
 export const deleteComplaint = (id) => {
   complaints = loadComplaints();
   const index = complaints.findIndex((c) => String(c.id) === String(id));
@@ -165,61 +112,42 @@ export const deleteComplaint = (id) => {
   return Promise.reject(new Error("Complaint not found"));
 };
 
-// Filter complaints
 export const filterComplaints = (filters) => {
   complaints = loadComplaints();
   let filtered = [...complaints];
-
   if (filters.status) {
     filtered = filtered.filter((c) => c.status === filters.status);
   }
-
-  if (filters.category) {
-    filtered = filtered.filter((c) => c.category === filters.category);
-  }
-
-  if (filters.priority) {
-    filtered = filtered.filter((c) => c.priority === filters.priority);
-  }
-
   return Promise.resolve(filtered);
 };
 
-// Get statistics
 export const getStatistics = () => {
   complaints = loadComplaints();
-  const stats = {
+  return Promise.resolve({
     total: complaints.length,
     pending: complaints.filter((c) => c.status === "Pending").length,
     inProgress: complaints.filter((c) => c.status === "In Progress").length,
     resolved: complaints.filter((c) => c.status === "Resolved").length,
     rejected: complaints.filter((c) => c.status === "Rejected").length,
-  };
-  return Promise.resolve(stats);
+  });
 };
+
+// --- 회원가입 & 로그인 ---
 
 async function loginUser(url, email, password, role) {
   const res = await fetch(url);
-
-  if (res.ok === false) {
-    throw new Error("계정 목록을 불러오지 못했습니다.");
-  }
+  if (!res.ok) throw new Error("계정 목록을 불러오지 못했습니다.");
 
   const users = await res.json();
   const loginEmail = email.trim().toLowerCase();
 
   for (let i = 0; i < users.length; i++) {
     const user = users[i];
-
     if (user.email === loginEmail && user.password === password) {
       const { password: _, ...safeUser } = user;
-      return {
-        ...safeUser,
-        role: role,
-      };
+      return { ...safeUser, role };
     }
   }
-
   throw new Error("이메일 또는 비밀번호를 확인하세요.");
 }
 
@@ -232,35 +160,119 @@ export async function loginAdmin(email, password) {
 }
 
 export async function registerUser(data, role) {
-  let url = studentUrl;
-
-  if (role === "admin") {
-    url = professorUrl;
-  }
-
+  const url = role === "admin" ? professorUrl : studentUrl;
   const res = await fetch(url);
-
-  if (res.ok === false) {
-    throw new Error("계정 목록을 불러오지 못했습니다.");
-  }
+  if (!res.ok) throw new Error("계정 목록을 불러오지 못했습니다.");
 
   const users = await res.json();
-
-  for (let i = 0; i < users.length; i++) {
-    if (users[i].email === data.email) {
-      throw new Error("이미 가입한 이메일입니다.");
-    }
+  if (users.some((u) => u.email === data.email)) {
+    throw new Error("이미 가입한 이메일입니다.");
   }
 
   const result = await fetch(url, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
+  if (!result.ok) throw new Error("회원가입에 실패했습니다.");
+}
 
-  if (result.ok === false) {
-    throw new Error("회원가입에 실패했습니다.");
+// --- 교수 목록 & 수업(과목/분반) 동적 연동 ---
+
+const loadExtraCourses = () => {
+  try {
+    return JSON.parse(localStorage.getItem(EXTRA_COURSES_KEY) || "[]");
+  } catch {
+    return [];
   }
+};
+
+// mockapi의 professor 데이터 + 추가된 수업들을 합쳐서 팀 교수 / 과목 / 분반 목록으로 변환
+export async function getAcademicOptions() {
+  let professors = [];
+  try {
+    const res = await fetch(professorUrl);
+    if (res.ok) {
+      professors = await res.json();
+    }
+  } catch (e) {
+    console.error("Failed to fetch professors:", e);
+  }
+
+  // 1. 팀 교수 목록 (가입된 교수님 전원)
+  const teamProfessors = professors.map((p) => ({
+    id: `prof-${p.id}`,
+    rc: p.RC || "",
+    name: p.name,
+  }));
+
+  // 기본 예시 수업 + 가입 시 입력한 수업 + 대시보드에서 추가한 수업 병합
+  const rawOfferings = [
+    { category: "전공", courseName: "Open Source Studio", section: "01", professor: "예시 교수 A" },
+    { category: "전공", courseName: "Computer Architecture", section: "01", professor: "예시 교수 B" },
+    { category: "교양", courseName: "Great Writing", section: "01", professor: "예시 교수 C" },
+  ];
+
+  professors.forEach((p) => {
+    if (p.majorclass && p.majorclass.trim()) {
+      rawOfferings.push({
+        category: "전공",
+        courseName: p.majorclass.trim(),
+        section: "01",
+        professor: p.name,
+      });
+    }
+    if (p.nonemajorclass && p.nonemajorclass.trim()) {
+      rawOfferings.push({
+        category: "교양",
+        courseName: p.nonemajorclass.trim(),
+        section: "01",
+        professor: p.name,
+      });
+    }
+  });
+
+  const extraCourses = loadExtraCourses();
+  extraCourses.forEach((item) => rawOfferings.push(item));
+
+  // 중복 제거 후 courses / sections 형태로 구조화
+  const courseMap = new Map();
+  const sections = [];
+
+  rawOfferings.forEach((item, idx) => {
+    const courseKey = `${item.category}::${item.courseName}`;
+    if (!courseMap.has(courseKey)) {
+      courseMap.set(courseKey, {
+        id: courseKey,
+        category: item.category,
+        name: item.courseName,
+      });
+    }
+    sections.push({
+      id: `sec-${idx}-${item.section}-${item.professor}`,
+      courseId: courseKey,
+      number: item.section,
+      professor: item.professor,
+    });
+  });
+
+  return {
+    teamProfessors,
+    courses: Array.from(courseMap.values()),
+    sections,
+  };
+}
+
+// 교수님이 대시보드에서 새 수업을 추가할 때 호출
+export async function addProfessorCourse({ category, courseName, section, professor }) {
+  const extraCourses = loadExtraCourses();
+  const newItem = {
+    category,
+    courseName: courseName.trim(),
+    section: section.trim() || "01",
+    professor: professor.trim(),
+  };
+  extraCourses.push(newItem);
+  localStorage.setItem(EXTRA_COURSES_KEY, JSON.stringify(extraCourses));
+  return newItem;
 }
