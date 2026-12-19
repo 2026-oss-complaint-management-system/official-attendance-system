@@ -11,7 +11,7 @@ function RaiseComplaint() {
 
   const user = JSON.parse(localStorage.getItem("student_user") || "{}");
 
-  const handleSubmitComplaint = async (formData) => {
+  const handleSubmitComplaint = async (formData, evidenceFile) => {
     setLoading(true);
     try {
       const complaintData = {
@@ -20,7 +20,7 @@ function RaiseComplaint() {
         studentEmail: user.email || "student@handong.ac.kr",
       };
 
-      await createComplaint(complaintData);
+      await createComplaint(complaintData, evidenceFile);
       alert("공인출석계가 성공적으로 제출되었습니다!");
       navigate("/dashboard");
     } catch (error) {

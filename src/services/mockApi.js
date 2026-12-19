@@ -1,3 +1,5 @@
+import { deleteEvidence, saveEvidence } from "./evidenceStorage.js";
+
 // Mock API service with CRUD operations
 const studentUrl = "https://6adea6fe4e88f1bba4a53bab.mockapi.io/student";
 const professorUrl = "https://6adea6fe4e88f1bba4a53bab.mockapi.io/professor";
@@ -5,39 +7,8 @@ const professorUrl = "https://6adea6fe4e88f1bba4a53bab.mockapi.io/professor";
 const STORAGE_KEY = "attendance_complaints";
 const EXTRA_COURSES_KEY = "attendance_extra_courses";
 
-// Initial mock data (공인출석계 예시 데이터)
 const initialComplaints = [
-  {
-    id: 1,
-    title: "Open Source Studio, 컴퓨터 네트워크",
-    description: "병원 진료 및 의사 소견서에 따른 당일 수업 결석 사유서 제출합니다.",
-    status: "Pending",
-    rc: "열송학사",
-    teamProfessor: "이예찬",
-    absenceDate: "2026-12-03",
-    classes: [
-      { category: "전공", courseName: "Open Source Studio", section: "01", professor: "예시 교수 A" },
-      { category: "전공", courseName: "컴퓨터 네트워크", section: "02", professor: "예시 교수 B" },
-    ],
-    studentName: "김한동",
-    studentEmail: "student1@handong.ac.kr",
-    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 2,
-    title: "Open Source Studio",
-    description: "학부 추천 교외 공식 대회 본선 진출로 인한 결석 공문 첨부합니다.",
-    status: "In Progress",
-    rc: "손양원",
-    teamProfessor: "이예찬",
-    absenceDate: "2026-12-01",
-    classes: [
-      { category: "전공", courseName: "Open Source Studio", section: "01", professor: "예시 교수 A" },
-    ],
-    studentName: "이새섬",
-    studentEmail: "student2@handong.ac.kr",
-    createdAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString(),
-  },
+  
 ];
 
 const loadComplaints = () => {
@@ -68,11 +39,15 @@ export const getComplaintById = (id) => {
 };
 
 export const getStudentComplaints = (studentEmail) => {
+  if (!studentEmail) return Promise.resolve([]);
   complaints = loadComplaints();
   return Promise.resolve(complaints.filter((c) => c.studentEmail === studentEmail));
 };
 
-export const createComplaint = (complaintData) => {
+export const createComplaint = async (complaintData, evidenceFile) => {
+  const evidenceKey = evidenceFile ? crypto.randomUUID() : undefined;
+  if (evidenceKey) await saveEvidence(evidenceKey, evidenceFile);
+
   complaints = loadComplaints();
   const nextId =
     complaints.length > 0
@@ -82,12 +57,18 @@ export const createComplaint = (complaintData) => {
   const newComplaint = {
     id: nextId,
     ...complaintData,
+    evidenceKey,
     status: "Pending",
     createdAt: new Date().toISOString(),
   };
   complaints.push(newComplaint);
-  saveComplaints(complaints);
-  return Promise.resolve(newComplaint);
+  try {
+    saveComplaints(complaints);
+  } catch (error) {
+    if (evidenceKey) await deleteEvidence(evidenceKey).catch(console.error);
+    throw error;
+  }
+  return newComplaint;
 };
 
 export const updateComplaintStatus = (id, status) => {
@@ -105,8 +86,11 @@ export const deleteComplaint = (id) => {
   complaints = loadComplaints();
   const index = complaints.findIndex((c) => String(c.id) === String(id));
   if (index > -1) {
-    complaints.splice(index, 1);
+    const [complaint] = complaints.splice(index, 1);
     saveComplaints(complaints);
+    if (complaint.evidenceKey) {
+      return deleteEvidence(complaint.evidenceKey).catch(console.error).then(() => true);
+    }
     return Promise.resolve(true);
   }
   return Promise.reject(new Error("Complaint not found"));
@@ -121,18 +105,17 @@ export const filterComplaints = (filters) => {
   return Promise.resolve(filtered);
 };
 
-export const getStatistics = () => {
-  complaints = loadComplaints();
+export const getStatistics = (complaintList) => {
+  const list = complaintList || loadComplaints();
   return Promise.resolve({
-    total: complaints.length,
-    pending: complaints.filter((c) => c.status === "Pending").length,
-    inProgress: complaints.filter((c) => c.status === "In Progress").length,
-    resolved: complaints.filter((c) => c.status === "Resolved").length,
-    rejected: complaints.filter((c) => c.status === "Rejected").length,
+    total: list.length,
+    pending: list.filter((c) => c.status === "Pending").length,
+    inProgress: list.filter((c) => c.status === "In Progress").length,
+    resolved: list.filter((c) => c.status === "Resolved").length,
+    rejected: list.filter((c) => c.status === "Rejected").length,
   });
 };
 
-// --- 회원가입 & 로그인 ---
 
 async function loginUser(url, email, password, role) {
   const res = await fetch(url);
@@ -177,7 +160,6 @@ export async function registerUser(data, role) {
   if (!result.ok) throw new Error("회원가입에 실패했습니다.");
 }
 
-// --- 교수 목록 & 수업(과목/분반) 동적 연동 ---
 
 const loadExtraCourses = () => {
   try {
@@ -187,7 +169,6 @@ const loadExtraCourses = () => {
   }
 };
 
-// mockapi의 professor 데이터 + 추가된 수업들을 합쳐서 팀 교수 / 과목 / 분반 목록으로 변환
 export async function getAcademicOptions() {
   let professors = [];
   try {
@@ -199,14 +180,12 @@ export async function getAcademicOptions() {
     console.error("Failed to fetch professors:", e);
   }
 
-  // 1. 팀 교수 목록 (가입된 교수님 전원)
   const teamProfessors = professors.map((p) => ({
     id: `prof-${p.id}`,
     rc: p.RC || "",
     name: p.name,
   }));
 
-  // 기본 예시 수업 + 가입 시 입력한 수업 + 대시보드에서 추가한 수업 병합
   const rawOfferings = [
     { category: "전공", courseName: "Open Source Studio", section: "01", professor: "예시 교수 A" },
     { category: "전공", courseName: "Computer Architecture", section: "01", professor: "예시 교수 B" },
@@ -235,7 +214,6 @@ export async function getAcademicOptions() {
   const extraCourses = loadExtraCourses();
   extraCourses.forEach((item) => rawOfferings.push(item));
 
-  // 중복 제거 후 courses / sections 형태로 구조화
   const courseMap = new Map();
   const sections = [];
 
@@ -263,7 +241,6 @@ export async function getAcademicOptions() {
   };
 }
 
-// 교수님이 대시보드에서 새 수업을 추가할 때 호출
 export async function addProfessorCourse({ category, courseName, section, professor }) {
   const extraCourses = loadExtraCourses();
   const newItem = {

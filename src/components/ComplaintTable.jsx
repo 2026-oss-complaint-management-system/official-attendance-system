@@ -1,11 +1,69 @@
+import { useEffect, useState } from "react";
 import StatusBadge from "./StatusBadge";
+import { openEvidenceFile } from "../services/evidenceStorage";
 
-// ComplaintTable component (공인출석계 목록 테이블)
+function AttachmentLink({ evidenceKey, fileName }) {
+  const [attachmentUrl, setAttachmentUrl] = useState("");
+  const [unavailable, setUnavailable] = useState(!evidenceKey);
+
+  useEffect(() => {
+    if (!evidenceKey) return;
+
+    let active = true;
+    let attachment;
+
+    openEvidenceFile(evidenceKey, fileName)
+      .then((result) => {
+        if (!active) {
+          if (result) result.close();
+          return;
+        }
+        if (!result) {
+          setUnavailable(true);
+          return;
+        }
+        attachment = result;
+        setAttachmentUrl(result.url);
+      })
+      .catch(() => {
+        if (active) setUnavailable(true);
+      });
+
+    return () => {
+      active = false;
+      if (attachment) attachment.close();
+    };
+  }, [evidenceKey, fileName]);
+
+  if (attachmentUrl) {
+    return (
+      <a
+        href={attachmentUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-blue-700 underline break-all"
+      >
+        {fileName}
+      </a>
+    );
+  }
+
+  return (
+    <span className="break-all">
+      {fileName}
+      <span className="block text-xs text-gray-600">
+        {unavailable ? "원본 파일을 불러올 수 없습니다" : "불러오는 중…"}
+      </span>
+    </span>
+  );
+}
+
 function ComplaintTable({
   complaints,
   showActions = false,
   onStatusChange,
   onDelete,
+  onSelectRequest,
   loading = false,
 }) {
   const handleStatusChange = (id, newStatus) => {
@@ -48,6 +106,11 @@ function ComplaintTable({
             <th className="text-left py-3 px-4 font-semibold text-gray-900">
               처리 상태
             </th>
+            {onSelectRequest && (
+              <th className="text-left py-3 px-4 font-semibold text-gray-900">
+                첨부파일
+              </th>
+            )}
             {showActions && (
               <th className="text-left py-3 px-4 font-semibold text-gray-900">
                 관리
@@ -70,7 +133,17 @@ function ComplaintTable({
                 </div>
               </td>
               <td className="py-4 px-4 text-gray-700">
-                {complaint.studentName || "-"}
+                {onSelectRequest ? (
+                  <button
+                    type="button"
+                    className="font-semibold text-blue-700 underline"
+                    onClick={() => onSelectRequest(complaint)}
+                  >
+                    {complaint.studentName || "신청 상세 보기"}
+                  </button>
+                ) : (
+                  complaint.studentName || "-"
+                )}
                 {complaint.rc ? ` (${complaint.rc})` : ""}
               </td>
               <td className="py-4 px-4 text-gray-700">
@@ -94,6 +167,19 @@ function ComplaintTable({
                   <StatusBadge status={complaint.status} />
                 )}
               </td>
+              {onSelectRequest && (
+                <td className="py-4 px-4">
+                  {complaint.evidenceFileName ? (
+                    <AttachmentLink
+                      key={complaint.evidenceKey}
+                      evidenceKey={complaint.evidenceKey}
+                      fileName={complaint.evidenceFileName}
+                    />
+                  ) : (
+                    "첨부 없음"
+                  )}
+                </td>
+              )}
               {showActions && (
                 <td className="py-4 px-4">
                   <button

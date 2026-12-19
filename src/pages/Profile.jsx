@@ -1,7 +1,6 @@
 import UserLayout from "../layouts/UserLayout";
 import ProfileCard from "../components/ProfileCard";
 
-// Profile page (학생 프로필 페이지)
 function Profile() {
   const user = JSON.parse(localStorage.getItem("student_user") || "{}");
 

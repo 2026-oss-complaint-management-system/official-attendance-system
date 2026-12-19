@@ -15,7 +15,7 @@ function MyComplaints() {
   const fetchComplaints = async () => {
     try {
       const user = JSON.parse(localStorage.getItem("student_user") || "{}");
-      const complaintsData = await getStudentComplaints(user.email || "student@example.com");
+      const complaintsData = await getStudentComplaints(user.email);
       setComplaints(complaintsData);
     } catch (error) {
       console.error("Error fetching complaints:", error);
