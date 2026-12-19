@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import AdminLayout from "../layouts/AdminLayout";
+import ComplaintDetail from "../components/ComplaintDetail";
 import ComplaintTable from "../components/ComplaintTable";
 import StatCard from "../components/StatCard";
 import {
@@ -9,14 +10,13 @@ import {
   addProfessorCourse,
 } from "../services/mockApi";
 
-// Admin Dashboard page (강의 교수님 대시보드)
 function AdminDashboard() {
   const [allMyCourseComplaints, setAllMyCourseComplaints] = useState([]);
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("");
+  const [selectedRequest, setSelectedRequest] = useState(null);
 
-  // 새 수업 추가 입력 state
   const [newCategory, setNewCategory] = useState("전공");
   const [newCourseName, setNewCourseName] = useState("");
   const [newSection, setNewSection] = useState("01");
@@ -29,14 +29,15 @@ function AdminDashboard() {
   const fetchData = async () => {
     try {
       const complaintsData = await getAllComplaints();
-      // 1차 승인(Pending 아님) 완료 건 중, 신청 수업(classes)에 내 이름이 포함된 건만 필터링
       const forwardedMyCourses = complaintsData.filter((c) => {
         if (c.status === "Pending") return false;
         if (!currentProfessor.name) return true;
-        return (
-          Array.isArray(c.classes) &&
-          c.classes.some((cls) => cls.professor === currentProfessor.name)
-        );
+        const classes = c.classes || [];
+        for (let index = 0; index < classes.length; index++) {
+          const course = classes[index];
+          if (course && course.professor === currentProfessor.name) return true;
+        }
+        return false;
       });
 
       setAllMyCourseComplaints(forwardedMyCourses);
@@ -133,7 +134,6 @@ function AdminDashboard() {
           </span>
         </div>
 
-        {/* 담당 수업 추가 섹션 */}
         <div className="card">
           <h2 className="text-lg font-bold text-gray-900 mb-3">
             담당 강의 추가 (학생 신청 폼 자동 반영)
@@ -224,10 +224,18 @@ function AdminDashboard() {
             complaints={complaints}
             showActions={true}
             onStatusChange={handleStatusChange}
+            onSelectRequest={setSelectedRequest}
             loading={loading}
           />
         </div>
       </div>
+      {selectedRequest && (
+        <ComplaintDetail
+          key={selectedRequest.id}
+          request={selectedRequest}
+          onClose={() => setSelectedRequest(null)}
+        />
+      )}
     </AdminLayout>
   );
 }

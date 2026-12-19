@@ -78,7 +78,6 @@ function App() {
             </ProtectedRoute>
           }
         />
-        {/*팀 교수님 대시보드 라우트 추가*/}
         <Route
           path="/professor-dashboard"
           element={

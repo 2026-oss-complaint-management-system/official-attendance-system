@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import UserLayout from "../layouts/UserLayout";
 import StatCard from "../components/StatCard";
 import ComplaintTable from "../components/ComplaintTable";
-import { getAllComplaints, getStatistics } from "../services/mockApi";
+import { getStudentComplaints, getStatistics } from "../services/mockApi";
 
 // Student Dashboard page
 function Dashboard() {
@@ -13,11 +13,11 @@ function Dashboard() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const statsData = await getStatistics();
+        const user = JSON.parse(localStorage.getItem("student_user") || "{}");
+        const complaintsData = await getStudentComplaints(user.email);
+        const statsData = await getStatistics(complaintsData);
         setStats(statsData);
-
-        const complaintsData = await getAllComplaints();
-        setRecentComplaints(complaintsData.slice(0, 5));
+        setRecentComplaints(complaintsData.filter((complaint, index) => index < 5));
       } catch (error) {
         console.error("Error fetching data:", error);
       } finally {

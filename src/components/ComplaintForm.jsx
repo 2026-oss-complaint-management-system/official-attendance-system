@@ -136,7 +136,7 @@ function ComplaintForm({ onSubmit, loading = false, defaultRc = "" }) {
       absenceDate,
       classes: selectedClasses,
       evidenceFileName: evidenceFile ? evidenceFile.name : "",
-    });
+    }, evidenceFile);
   }
 
   return (
